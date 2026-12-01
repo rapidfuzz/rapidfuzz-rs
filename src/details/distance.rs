@@ -207,7 +207,8 @@ pub trait MetricUsize {
         let cutoff_distance = score_cutoff.map(|x| maximum - x);
         let hint_distance = score_hint.map(|x| maximum - x);
         let dist = self._distance(s1, len1, s2, len2, cutoff_distance, hint_distance);
-        maximum - dist
+        // _distance may return usize::MAX past the cutoff
+        maximum.saturating_sub(dist)
     }
 
     fn _normalized_distance<Iter1, Iter2>(
