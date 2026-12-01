@@ -702,4 +702,23 @@ mod tests {
             _test_distance("ИвaнкoIvan".chars(), "Петрунко".chars(), &Args::default())
         );
     }
+
+    /// similarity below score_cutoff is rejected
+    #[test]
+    fn similarity_cutoff() {
+        let check = |s1: &str, s2: &str, args: &Args<usize, WithScoreCutoff<usize>>| {
+            let res1 = similarity_with_args(s1.chars(), s2.chars(), args);
+            let res2 = similarity_with_args(s2.chars(), s1.chars(), args);
+            let res3 = BatchComparator::new(s1.chars()).similarity_with_args(s2.chars(), args);
+            let res4 = BatchComparator::new(s2.chars()).similarity_with_args(s1.chars(), args);
+            assert_eq!(res1, res2);
+            assert_eq!(res1, res3);
+            assert_eq!(res1, res4);
+            res1
+        };
+
+        assert_eq!(Some(1), check(TEST, "a", &Args::default().score_cutoff(1)));
+        assert_eq!(None, check(TEST, "a", &Args::default().score_cutoff(2)));
+        assert_eq!(None, check(EMPTY, TEST, &Args::default().score_cutoff(1)));
+    }
 }
