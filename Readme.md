@@ -1,7 +1,8 @@
 <h1 align="center">
-<img src="https://raw.githubusercontent.com/rapidfuzz/rapidfuzz/master/docs/img/RapidFuzz.svg?sanitize=true" alt="RapidFuzz" width="400">
+<img src="https://raw.githubusercontent.com/rapidfuzz/RapidFuzz/main/docs/img/Logo.svg?sanitize=true#gh-light-mode-only" alt="RapidFuzz" width="400">
+<img src="https://raw.githubusercontent.com/rapidfuzz/RapidFuzz/main/docs/img/LogoDark.svg?sanitize=true#gh-dark-mode-only" alt="RapidFuzz" width="400">
 </h1>
-<h4 align="center">Rapid fuzzy string matching in Rust using the Levenshtein Distance</h4>
+<h4 align="center">Fuzzy string matching and edit distances for Rust</h4>
 
 <p align="center">
   <a href="https://github.com/rapidfuzz/rapidfuzz-rs/actions">
