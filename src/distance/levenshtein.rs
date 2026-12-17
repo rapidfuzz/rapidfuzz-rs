@@ -2167,4 +2167,55 @@ mod tests {
             _test_distance("Иванко".chars(), "Петрунко".chars(), &Args::default())
         );
     }
+
+    /// similarity below score_cutoff is rejected
+    #[test]
+    fn similarity_cutoff() {
+        let check = |s1: &str, s2: &str, args: &Args<usize, WithScoreCutoff<usize>>| {
+            let res1 = similarity_with_args(s1.chars(), s2.chars(), args);
+            let res2 = similarity_with_args(s2.chars(), s1.chars(), args);
+            let res3 = BatchComparator::new(s1.chars()).similarity_with_args(s2.chars(), args);
+            let res4 = BatchComparator::new(s2.chars()).similarity_with_args(s1.chars(), args);
+            assert_eq!(res1, res2);
+            assert_eq!(res1, res3);
+            assert_eq!(res1, res4);
+            res1
+        };
+        let indel = WeightTable {
+            insertion_cost: 1,
+            deletion_cost: 1,
+            substitution_cost: 2,
+        };
+        let generic = WeightTable {
+            insertion_cost: 2,
+            deletion_cost: 3,
+            substitution_cost: 4,
+        };
+
+        assert_eq!(
+            Some(2),
+            check(SWAPPED1, SWAPPED2, &Args::default().score_cutoff(2))
+        );
+        assert_eq!(
+            None,
+            check(SWAPPED1, SWAPPED2, &Args::default().score_cutoff(3))
+        );
+        assert_eq!(None, check(EMPTY, TEST, &Args::default().score_cutoff(1)));
+        assert_eq!(
+            None,
+            check(
+                EMPTY,
+                TEST,
+                &Args::default().weights(&indel).score_cutoff(1)
+            )
+        );
+        assert_eq!(
+            None,
+            check(
+                EMPTY,
+                TEST,
+                &Args::default().weights(&generic).score_cutoff(1)
+            )
+        );
+    }
 }
