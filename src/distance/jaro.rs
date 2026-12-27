@@ -1198,6 +1198,18 @@ mod tests {
         );
     }
 
+    /// a score_cutoff equal to the distance keeps the result
+    #[test]
+    fn distance_cutoff_equal_to_result() {
+        // 0.5166666666666666; 1.0 minus it rounds above the similarity 0.48333333333333334
+        let dist = distance("aaaa".chars(), "abbbb".chars());
+        assert_delta!(
+            Some(dist),
+            test_distance_ascii("aaaa", "abbbb", &Args::default().score_cutoff(dist)),
+            0.0001
+        );
+    }
+
     #[test]
     fn fuzzing_regressions() {
         {

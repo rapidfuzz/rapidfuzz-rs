@@ -294,8 +294,10 @@ pub trait Metricf64 {
     {
         let maximum = self.maximum(len1, len2);
 
-        let cutoff_similarity = score_cutoff.map(|x| if maximum >= x { maximum - x } else { 0.0 });
-        let hint_similarity = score_hint.map(|x| if maximum >= x { maximum - x } else { 0.0 });
+        // stepping the bound up by one ULP keeps `maximum - x` from rounding above the
+        // similarity of a pair whose distance is exactly `x`
+        let cutoff_similarity = score_cutoff.map(|x| (maximum - x.next_up()).max(0.0));
+        let hint_similarity = score_hint.map(|x| (maximum - x.next_up()).max(0.0));
 
         let sim = self._similarity(s1, len1, s2, len2, cutoff_similarity, hint_similarity);
         maximum - sim
