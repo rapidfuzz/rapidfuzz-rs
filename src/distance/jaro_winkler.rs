@@ -61,6 +61,14 @@ impl<ResultType, CutoffType> Args<ResultType, CutoffType> {
     }
 }
 
+/// Converts a lower bound for the Jaro-Winkler similarity into a lower bound for the
+/// Jaro similarity. The bound is lowered by a few ULPs, so rounding in the conversion
+/// can't reject a Jaro similarity that reaches `score_cutoff` once the prefix is added.
+fn cutoff_jaro_winkler_to_jaro(score_cutoff: f64, prefix_sim: f64) -> f64 {
+    let jaro_cutoff = (prefix_sim - score_cutoff) / (prefix_sim - 1.0);
+    jaro_cutoff - 3.0 * f64::EPSILON / (1.0 - prefix_sim)
+}
+
 fn similarity_without_pm<Iter1, Iter2>(
     s1: Iter1,
     len1: usize,
@@ -88,7 +96,7 @@ where
         jaro_score_cutoff = if prefix_sim >= 1.0 {
             0.7
         } else {
-            0.7_f64.max((prefix_sim - jaro_score_cutoff) / (prefix_sim - 1.0))
+            0.7_f64.max(cutoff_jaro_winkler_to_jaro(jaro_score_cutoff, prefix_sim))
         }
     }
 
@@ -128,7 +136,7 @@ where
         jaro_score_cutoff = if prefix_sim >= 1.0 {
             0.7
         } else {
-            0.7_f64.max((prefix_sim - jaro_score_cutoff) / (prefix_sim - 1.0))
+            0.7_f64.max(cutoff_jaro_winkler_to_jaro(jaro_score_cutoff, prefix_sim))
         }
     }
 
@@ -803,6 +811,48 @@ mod tests {
         assert_delta!(
             Some(0.375),
             test_distance("Иванко".chars(), "Петрунко".chars(), &args),
+            0.0001
+        );
+    }
+
+    /// a score_cutoff equal to the result keeps the result
+    #[test]
+    fn cutoff_equal_to_result() {
+        // Jaro similarity 0.75, raised to 0.8 by the common prefix "bb"
+        let sim = similarity("bb".chars(), "bbaabbab".chars());
+        assert_delta!(
+            Some(0.8),
+            _test_similarity_ascii("bb", "bbaabbab", &Args::default().score_cutoff(sim)),
+            0.0001
+        );
+        assert_delta!(
+            Some(0.8),
+            _test_similarity_ascii("bb", "bbaabbab", &Args::default().score_cutoff(0.8)),
+            0.0001
+        );
+
+        // Jaro distance 0.25, lowered to 0.2 by the common prefix "ba"
+        let dist = distance("ba".chars(), "baaabbab".chars());
+        assert_delta!(
+            Some(0.2),
+            test_distance_ascii("ba", "baaabbab", &Args::default().score_cutoff(dist)),
+            0.0001
+        );
+        assert_delta!(
+            Some(0.2),
+            test_distance_ascii("ba", "baaabbab", &Args::default().score_cutoff(0.2)),
+            0.0001
+        );
+    }
+
+    /// a score_cutoff equal to a distance above 0.5 keeps the result
+    #[test]
+    fn large_distance_cutoff_equal_to_result() {
+        // 0.553030303030303; 1.0 minus it rounds above the similarity 0.44696969696969696
+        let dist = distance("bb bbc ca a".chars(), "baaa".chars());
+        assert_delta!(
+            Some(dist),
+            test_distance_ascii("bb bbc ca a", "baaa", &Args::default().score_cutoff(dist)),
             0.0001
         );
     }
